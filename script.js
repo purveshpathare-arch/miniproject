@@ -216,6 +216,11 @@ function renderWeather(data) {
     applyWeatherTheme(data.current.condition.code, isDay);
     updateActiveChip(data.location.name);
     displayForecast(data.forecast.forecastday);
+
+    const alertCityInput = document.getElementById("alertCity");
+    if (alertCityInput && !alertCityInput.dataset.edited) {
+        alertCityInput.value = data.location.name;
+    }
 }
 
 function displayForecast(days) {
@@ -291,3 +296,293 @@ function displayForecast(days) {
         forecastContainer.appendChild(card);
     });
 }
+
+// --- SMS Weather & Rain Alerts ---
+const smsAlertForm = document.getElementById("smsAlertForm");
+const alertPhoneInput = document.getElementById("alertPhone");
+const alertCityInput = document.getElementById("alertCity");
+const alertTypeSelect = document.getElementById("alertType");
+const rainThresholdSelect = document.getElementById("rainThreshold");
+const dailyTimeInput = document.getElementById("dailyTime");
+const thresholdField = document.getElementById("thresholdField");
+const dailyTimeField = document.getElementById("dailyTimeField");
+const sendNowCheckbox = document.getElementById("sendNowCheckbox");
+const subscribeBtn = document.getElementById("subscribeBtn");
+const smsStatus = document.getElementById("smsStatus");
+const smsProviderBadge = document.getElementById("smsProviderBadge");
+const subscriptionsList = document.getElementById("subscriptionsList");
+const smsLogsList = document.getElementById("smsLogsList");
+
+const isFileProtocol = window.location.protocol === "file:";
+
+function setSmsStatus(text, type = "") {
+    smsStatus.textContent = text;
+    smsStatus.className = "status-banner";
+    if (type && text) {
+        smsStatus.classList.add(type);
+    }
+}
+
+function updateAlertFieldVisibility() {
+    const mode = alertTypeSelect.value;
+    thresholdField.hidden = mode === "daily";
+    dailyTimeField.hidden = mode === "rain";
+}
+
+alertCityInput.addEventListener("input", () => {
+    alertCityInput.dataset.edited = alertCityInput.value.trim() ? "true" : "";
+});
+
+alertTypeSelect.addEventListener("change", updateAlertFieldVisibility);
+
+function updateProviderBadge(provider) {
+    smsProviderBadge.className = "provider-badge";
+    if (provider === "twilio") {
+        smsProviderBadge.textContent = "Twilio SMS Live";
+        smsProviderBadge.classList.add("is-live");
+    } else if (provider === "fast2sms") {
+        smsProviderBadge.textContent = "Fast2SMS Live";
+        smsProviderBadge.classList.add("is-live");
+    } else if (provider === "dry-run") {
+        smsProviderBadge.textContent = "Dry-Run Mode (Configure .env for carrier SMS)";
+        smsProviderBadge.classList.add("is-dry-run");
+    } else {
+        smsProviderBadge.textContent = "Backend Offline";
+        smsProviderBadge.classList.add("is-offline");
+    }
+}
+
+function formatAlertSummary(sub) {
+    if (sub.alert_type === "rain") {
+        return `Rain/storm >= ${sub.rain_threshold}%`;
+    }
+    if (sub.alert_type === "daily") {
+        return `Daily forecast at ${sub.daily_time}`;
+    }
+    return `Rain >= ${sub.rain_threshold}% + Daily at ${sub.daily_time}`;
+}
+
+function renderSubscriptions(subscriptions) {
+    subscriptionsList.innerHTML = "";
+    if (!subscriptions || subscriptions.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "muted-empty";
+        empty.textContent = "No SMS alerts configured yet.";
+        subscriptionsList.appendChild(empty);
+        return;
+    }
+
+    subscriptions.forEach((sub) => {
+        const item = document.createElement("div");
+        item.className = "sub-item";
+
+        const top = document.createElement("div");
+        top.className = "sub-top";
+
+        const info = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = "sub-title";
+        title.textContent = `${sub.city} · ${sub.masked_phone}`;
+
+        const meta = document.createElement("div");
+        meta.className = "sub-meta";
+        meta.textContent = `${formatAlertSummary(sub)} (°${sub.unit})`;
+
+        info.append(title, meta);
+
+        const actions = document.createElement("div");
+        actions.className = "sub-actions";
+
+        const testBtn = document.createElement("button");
+        testBtn.type = "button";
+        testBtn.className = "mini-btn";
+        testBtn.textContent = "Test SMS";
+        testBtn.addEventListener("click", () => handleTestAlert(sub.id, testBtn));
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "mini-btn danger";
+        removeBtn.textContent = "Remove";
+        removeBtn.addEventListener("click", () => handleDeleteAlert(sub.id, removeBtn));
+
+        actions.append(testBtn, removeBtn);
+        top.append(info, actions);
+        item.appendChild(top);
+        subscriptionsList.appendChild(item);
+    });
+}
+
+function renderSmsLogs(logs) {
+    smsLogsList.innerHTML = "";
+    if (!logs || logs.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "muted-empty";
+        empty.textContent = "Sent and simulated SMS messages will appear here.";
+        smsLogsList.appendChild(empty);
+        return;
+    }
+
+    logs.forEach((log) => {
+        const item = document.createElement("div");
+        item.className = "log-item";
+
+        const header = document.createElement("div");
+        header.className = "log-header";
+
+        const left = document.createElement("span");
+        left.textContent = `${log.masked_phone} · ${log.created_at}`;
+
+        const tag = document.createElement("span");
+        tag.className = `log-tag ${log.status}`;
+        tag.textContent = `${log.provider} · ${log.status}`;
+
+        header.append(left, tag);
+
+        const body = document.createElement("p");
+        body.className = "log-body";
+        body.textContent = log.message;
+
+        item.append(header, body);
+        smsLogsList.appendChild(item);
+    });
+}
+
+async function loadAlerts() {
+    if (isFileProtocol) {
+        updateProviderBadge("offline");
+        setSmsStatus(
+            "Run 'python server.py' and open http://localhost:8000 to enable SMS alerts and background rain checks.",
+            "is-error"
+        );
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/alerts");
+        if (!response.ok) throw new Error("Backend unavailable");
+        const data = await response.json();
+        updateProviderBadge(data.provider);
+        renderSubscriptions(data.subscriptions);
+        renderSmsLogs(data.logs);
+    } catch {
+        updateProviderBadge("offline");
+        setSmsStatus(
+            "SMS backend is offline. Start it with 'python server.py' and reload http://localhost:8000.",
+            "is-error"
+        );
+    }
+}
+
+async function handleTestAlert(subId, button) {
+    button.disabled = true;
+    button.textContent = "Sending...";
+    setSmsStatus("Checking live forecast and sending SMS...", "is-loading");
+
+    try {
+        const response = await fetch(`/api/alerts/${subId}/test`, { method: "POST" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Failed to send SMS.");
+
+        if (data.status === "dry-run") {
+            setSmsStatus(
+                `Dry-run SMS logged (${data.detail}). Add Twilio or Fast2SMS keys in .env for real phone delivery.`,
+                "is-success"
+            );
+        } else if (data.status === "sent") {
+            setSmsStatus(`SMS sent via ${data.provider}!`, "is-success");
+        } else {
+            setSmsStatus(`SMS delivery failed (${data.provider}): ${data.detail}`, "is-error");
+        }
+        await loadAlerts();
+    } catch (error) {
+        setSmsStatus(error.message, "is-error");
+    } finally {
+        button.disabled = false;
+        button.textContent = "Test SMS";
+    }
+}
+
+async function handleDeleteAlert(subId, button) {
+    button.disabled = true;
+    try {
+        const response = await fetch(`/api/alerts/${subId}`, { method: "DELETE" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not remove subscription.");
+        setSmsStatus("SMS alert removed.", "is-success");
+        await loadAlerts();
+    } catch (error) {
+        setSmsStatus(error.message, "is-error");
+        button.disabled = false;
+    }
+}
+
+smsAlertForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (isFileProtocol) {
+        setSmsStatus(
+            "Open this app via http://localhost:8000 (after running 'python server.py') to save SMS alerts.",
+            "is-error"
+        );
+        return;
+    }
+
+    const phone = alertPhoneInput.value.trim();
+    const city = alertCityInput.value.trim();
+
+    subscribeBtn.disabled = true;
+    subscribeBtn.querySelector("span").textContent = "Saving...";
+    setSmsStatus("Validating city and saving SMS alert...", "is-loading");
+
+    try {
+        const response = await fetch("/api/alerts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                phone,
+                city,
+                alert_type: alertTypeSelect.value,
+                rain_threshold: Number(rainThresholdSelect.value),
+                daily_time: dailyTimeInput.value || "07:30",
+                unit: currentUnit,
+                send_now: sendNowCheckbox.checked
+            })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to save SMS alert.");
+        }
+
+        const note = data.notification;
+        if (note && note.status === "dry-run") {
+            setSmsStatus(
+                `Subscribed ${data.masked_phone} for ${data.city}. Dry-run SMS logged locally — add Twilio or Fast2SMS keys in .env to deliver real SMS.`,
+                "is-success"
+            );
+        } else if (note && note.status === "sent") {
+            setSmsStatus(
+                `Subscribed ${data.masked_phone} for ${data.city} and sent check-in SMS via ${note.provider}!`,
+                "is-success"
+            );
+        } else if (note && note.status === "failed") {
+            setSmsStatus(
+                `Subscribed ${data.masked_phone} for ${data.city}, but SMS delivery failed: ${note.detail}`,
+                "is-error"
+            );
+        } else {
+            setSmsStatus(`SMS alerts enabled for ${data.city} (${data.masked_phone}).`, "is-success");
+        }
+
+        alertPhoneInput.value = "";
+        await loadAlerts();
+    } catch (error) {
+        setSmsStatus(error.message, "is-error");
+    } finally {
+        subscribeBtn.disabled = false;
+        subscribeBtn.querySelector("span").textContent = "Enable SMS Alerts";
+    }
+});
+
+updateAlertFieldVisibility();
+loadAlerts();

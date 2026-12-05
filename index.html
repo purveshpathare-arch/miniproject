@@ -184,6 +184,96 @@
             </div>
         </section>
 
+        <section class="sms-section" aria-label="SMS Weather & Rain Alerts">
+            <div class="section-header">
+                <div>
+                    <h2>SMS Weather &amp; Rain Alerts</h2>
+                    <span class="section-sub">Get texted when rain or storms approach, plus optional daily forecasts</span>
+                </div>
+                <span class="provider-badge" id="smsProviderBadge">Checking backend...</span>
+            </div>
+
+            <div class="sms-card">
+                <form id="smsAlertForm" class="sms-form">
+                    <div class="form-grid">
+                        <label class="field">
+                            <span>Mobile Number</span>
+                            <input
+                                type="tel"
+                                id="alertPhone"
+                                placeholder="+91 98765 43210"
+                                required
+                            >
+                        </label>
+
+                        <label class="field">
+                            <span>City</span>
+                            <input
+                                type="text"
+                                id="alertCity"
+                                placeholder="e.g. Mumbai, London..."
+                                required
+                            >
+                        </label>
+
+                        <label class="field">
+                            <span>Alert Mode</span>
+                            <select id="alertType">
+                                <option value="both" selected>Rain / Storm + Daily Summary</option>
+                                <option value="rain">Rain / Storm Alerts Only</option>
+                                <option value="daily">Daily Forecast Only</option>
+                            </select>
+                        </label>
+
+                        <label class="field" id="thresholdField">
+                            <span>Rain Chance Threshold</span>
+                            <select id="rainThreshold">
+                                <option value="30">30%+ (Light chance)</option>
+                                <option value="50" selected>50%+ (Likely rain)</option>
+                                <option value="70">70%+ (High confidence)</option>
+                            </select>
+                        </label>
+
+                        <label class="field" id="dailyTimeField">
+                            <span>Daily Summary Time</span>
+                            <input type="time" id="dailyTime" value="07:30">
+                        </label>
+                    </div>
+
+                    <div class="sms-form-footer">
+                        <label class="checkbox-row">
+                            <input type="checkbox" id="sendNowCheckbox" checked>
+                            <span>Send an immediate weather check SMS right after subscribing</span>
+                        </label>
+                        <button type="submit" id="subscribeBtn" class="primary-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                            </svg>
+                            <span>Enable SMS Alerts</span>
+                        </button>
+                    </div>
+                </form>
+
+                <div id="smsStatus" class="status-banner" role="status" aria-live="polite"></div>
+
+                <div class="sms-lists">
+                    <div class="sms-list-block">
+                        <h3>Active Subscriptions</h3>
+                        <div id="subscriptionsList" class="subscriptions-list">
+                            <p class="muted-empty">No SMS alerts configured yet.</p>
+                        </div>
+                    </div>
+
+                    <div class="sms-list-block">
+                        <h3>Recent SMS Activity</h3>
+                        <div id="smsLogsList" class="sms-logs-list">
+                            <p class="muted-empty">Sent and simulated SMS messages will appear here.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <footer>
             <p>Weather data powered by <a href="https://www.weatherapi.com/" target="_blank" rel="noopener noreferrer">WeatherAPI.com</a></p>
         </footer>
