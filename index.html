@@ -1,86 +1,193 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Weather App</title>
+    <title>WeatherNow — Live Forecast</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="theme-default">
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
 
-    <div class="container">
+    <main class="container">
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2"></path>
+                        <path d="M12 20v2"></path>
+                        <path d="m4.93 4.93 1.41 1.41"></path>
+                        <path d="m17.66 17.66 1.41 1.41"></path>
+                        <path d="M2 12h2"></path>
+                        <path d="M20 12h2"></path>
+                        <path d="m6.34 17.66-1.41 1.41"></path>
+                        <path d="m19.07 4.93-1.41 1.41"></path>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>WeatherNow</h1>
+                    <p>Real-time conditions &amp; 3-day outlook</p>
+                </div>
+            </div>
 
-        <header>
-            <h1>☀ WeatherNow</h1>
-            <p>Check weather anywhere in the world</p>
+            <div class="unit-toggle" role="group" aria-label="Temperature unit">
+                <button type="button" class="unit-btn active" data-unit="C" aria-pressed="true">°C</button>
+                <button type="button" class="unit-btn" data-unit="F" aria-pressed="false">°F</button>
+            </div>
         </header>
 
-        <div class="search-box">
-            <input
-                type="text"
-                id="cityInput"
-                placeholder="Enter city name..."
-            >
-            <button id="searchBtn">Search</button>
-        </div>
+        <section class="search-section" aria-label="City search">
+            <div class="search-box">
+                <span class="search-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.3-4.3"></path>
+                    </svg>
+                </span>
+                <input
+                    type="text"
+                    id="cityInput"
+                    placeholder="Search city, region, or airport code..."
+                    autocomplete="off"
+                    aria-label="City name"
+                >
+                <button type="button" id="searchBtn">
+                    <span class="btn-label">Search</span>
+                </button>
+            </div>
 
-        <p id="message"></p>
+            <div class="quick-cities" aria-label="Popular cities">
+                <span class="quick-label">Try:</span>
+                <button type="button" class="chip" data-city="London">London</button>
+                <button type="button" class="chip" data-city="Tokyo">Tokyo</button>
+                <button type="button" class="chip" data-city="New York">New York</button>
+                <button type="button" class="chip" data-city="Mumbai">Mumbai</button>
+                <button type="button" class="chip" data-city="Reykjavik">Reykjavik</button>
+            </div>
 
-        <section class="weather-card" id="weatherCard">
+            <div id="message" class="status-banner" role="status" aria-live="polite"></div>
+        </section>
 
-            <div class="location">
-                <h2 id="city">Search for a city</h2>
-                <p id="date">Today's Weather</p>
+        <section class="weather-card is-empty" id="weatherCard" aria-label="Current weather">
+            <div class="weather-card-top">
+                <div class="location">
+                    <div class="location-pill">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+                            <circle cx="12" cy="10" r="3"></circle>
+                        </svg>
+                        <span id="locationBadge">Ready to explore</span>
+                    </div>
+                    <h2 id="city">Search for a city</h2>
+                    <p id="date">Enter any location above for live weather</p>
+                </div>
+
+                <div class="daytime-pill" id="daytimePill" hidden>
+                    <span class="dot"></span>
+                    <span id="daytimeText">Daytime</span>
+                </div>
             </div>
 
             <div class="current-weather">
-                <img id="weatherIcon" src="" alt="Weather icon">
+                <div class="weather-visual">
+                    <img id="weatherIcon" src="" alt="Weather icon" hidden>
+                    <div class="weather-placeholder-icon" id="weatherPlaceholderIcon" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" fill="none">
+                            <circle cx="32" cy="28" r="11" fill="url(#sunGrad)" />
+                            <path d="M22 48h23a9 9 0 0 0 1.4-17.89A13 13 0 0 0 21.1 32.5 8.5 8.5 0 0 0 22 48Z" fill="rgba(255,255,255,0.88)" />
+                            <defs>
+                                <linearGradient id="sunGrad" x1="21" y1="17" x2="43" y2="39" gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#FDE047" />
+                                    <stop offset="1" stop-color="#F59E0B" />
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                </div>
 
-                <div>
+                <div class="temp-block">
                     <h1 id="temperature">--°C</h1>
                     <p id="condition">Weather condition</p>
+                    <p class="high-low" id="highLow" hidden>H: --° · L: --°</p>
                 </div>
             </div>
 
             <div class="weather-details">
-
                 <div class="detail">
-                    <span>Feels Like</span>
+                    <div class="detail-header">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"></path>
+                        </svg>
+                        <span>Feels Like</span>
+                    </div>
                     <h3 id="feelsLike">--°C</h3>
                 </div>
 
                 <div class="detail">
-                    <span>Humidity</span>
+                    <div class="detail-header">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                        </svg>
+                        <span>Humidity</span>
+                    </div>
                     <h3 id="humidity">--%</h3>
                 </div>
 
                 <div class="detail">
-                    <span>Wind Speed</span>
+                    <div class="detail-header">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"></path>
+                            <path d="M9.6 4.6A2 2 0 1 1 11 8H2"></path>
+                            <path d="M12.6 19.4A2 2 0 1 0 14 16H2"></path>
+                        </svg>
+                        <span>Wind Speed</span>
+                    </div>
                     <h3 id="wind">-- km/h</h3>
                 </div>
 
                 <div class="detail">
-                    <span>Visibility</span>
+                    <div class="detail-header">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        <span>Visibility</span>
+                    </div>
                     <h3 id="visibility">-- km</h3>
                 </div>
-
             </div>
-
         </section>
 
-        <section class="forecast-section">
-            <h2>3-Day Forecast</h2>
+        <section class="forecast-section" aria-label="3-Day Forecast">
+            <div class="section-header">
+                <h2>3-Day Forecast</h2>
+                <span class="section-sub">Daily highs, lows &amp; precipitation</span>
+            </div>
             <div class="forecast-container" id="forecastContainer">
-                <p>Search for a location to see the forecast.</p>
+                <div class="forecast-empty">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect>
+                        <line x1="16" x2="16" y1="2" y2="6"></line>
+                        <line x1="8" x2="8" y1="2" y2="6"></line>
+                        <line x1="3" x2="21" y1="10" y2="10"></line>
+                    </svg>
+                    <p>Search for a location or pick a city above to see the 3-day outlook.</p>
+                </div>
             </div>
         </section>
 
         <footer>
-            <p>Weather data powered by WeatherAPI.com</p>
+            <p>Weather data powered by <a href="https://www.weatherapi.com/" target="_blank" rel="noopener noreferrer">WeatherAPI.com</a></p>
         </footer>
-
-    </div>
+    </main>
 
     <script src="script.js"></script>
 </body>
