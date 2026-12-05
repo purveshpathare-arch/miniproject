@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+
+        <header>
+            <h1>☀ WeatherNow</h1>
+            <p>Check weather anywhere in the world</p>
+        </header>
+
+        <div class="search-box">
+            <input
+                type="text"
+                id="cityInput"
+                placeholder="Enter city name..."
+            >
+            <button id="searchBtn">Search</button>
+        </div>
+
+        <p id="message"></p>
+
+        <section class="weather-card" id="weatherCard">
+
+            <div class="location">
+                <h2 id="city">Search for a city</h2>
+                <p id="date">Today's Weather</p>
+            </div>
+
+            <div class="current-weather">
+                <img id="weatherIcon" src="" alt="Weather icon">
+
+                <div>
+                    <h1 id="temperature">--°C</h1>
+                    <p id="condition">Weather condition</p>
+                </div>
+            </div>
+
+            <div class="weather-details">
+
+                <div class="detail">
+                    <span>Feels Like</span>
+                    <h3 id="feelsLike">--°C</h3>
+                </div>
+
+                <div class="detail">
+                    <span>Humidity</span>
+                    <h3 id="humidity">--%</h3>
+                </div>
+
+                <div class="detail">
+                    <span>Wind Speed</span>
+                    <h3 id="wind">-- km/h</h3>
+                </div>
+
+                <div class="detail">
+                    <span>Visibility</span>
+                    <h3 id="visibility">-- km</h3>
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="forecast-section">
+            <h2>3-Day Forecast</h2>
+            <div class="forecast-container" id="forecastContainer">
+                <p>Search for a location to see the forecast.</p>
+            </div>
+        </section>
+
+        <footer>
+            <p>Weather data powered by WeatherAPI.com</p>
+        </footer>
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
